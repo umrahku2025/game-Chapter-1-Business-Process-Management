@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DPB 40133 — Chapter 1 Quiz Game</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background: #0a1628;
+    color: #e8edf5;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .screen { display: none; width: 100%; max-width: 760px; }
+  .screen.active { display: block; }
+
+  /* ── WELCOME SCREEN ── */
+  #welcome {
+    text-align: center;
+    background: #111e35;
+    border: 1px solid #1e3a5f;
+    border-radius: 16px;
+    padding: 48px 32px;
+  }
+  .badge {
+    display: inline-block;
+    background: #1e3a5f;
+    color: #7eb8f7;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 24px;
+  }
+  #welcome h1 { font-size: 26px; font-weight: 700; color: #fff; line-height: 1.3; margin-bottom: 8px; }
+  #welcome h2 { font-size: 16px; font-weight: 400; color: #7eb8f7; margin-bottom: 24px; }
+  .divider { border: none; border-top: 1px solid #1e3a5f; margin: 24px 0; }
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .info-card {
+    background: #0d1f38;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .info-card .num { font-size: 28px; font-weight: 700; color: #3b82f6; }
+  .info-card .lbl { font-size: 12px; color: #8899aa; margin-top: 4px; }
+  .btn-start {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 48px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-start:hover { background: #1d4ed8; }
+
+  /* ── GAME SCREEN ── */
+  #game {
+    background: #111e35;
+    border: 1px solid #1e3a5f;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .game-header {
+    background: #0d1f38;
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #1e3a5f;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .level-tag {
+    background: #1e3a5f;
+    color: #7eb8f7;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .progress-wrap { flex: 1; min-width: 120px; }
+  .progress-bar {
+    background: #1e3a5f;
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    background: #3b82f6;
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .progress-text { font-size: 11px; color: #8899aa; margin-top: 4px; }
+  .timer-box {
+    background: #1e3a5f;
+    border-radius: 8px;
+    padding: 6px 14px;
+    text-align: center;
+    min-width: 56px;
+  }
+  .timer-box .t-num { font-size: 20px; font-weight: 700; color: #fff; line-height: 1; }
+  .timer-box .t-lbl { font-size: 10px; color: #8899aa; }
+  .timer-box.urgent .t-num { color: #f87171; }
+  .score-box { font-size: 13px; color: #8899aa; white-space: nowrap; }
+  .score-box span { color: #3b82f6; font-weight: 700; }
+
+  .game-body { padding: 28px 24px 24px; }
+  .question-num { font-size: 12px; color: #8899aa; margin-bottom: 10px; letter-spacing: 0.5px; }
+  .question-text { font-size: 17px; font-weight: 600; color: #e8edf5; line-height: 1.6; margin-bottom: 24px; }
+
+  .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .opt-btn {
+    background: #0d1f38;
+    border: 1.5px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: #c9d8eb;
+    cursor: pointer;
+    text-align: left;
+    line-height: 1.4;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .opt-btn:hover:not(:disabled) { border-color: #3b82f6; background: #112240; }
+  .opt-btn.correct { border-color: #22c55e; background: #052e16; color: #86efac; }
+  .opt-btn.wrong   { border-color: #ef4444; background: #2d0a0a; color: #fca5a5; }
+  .opt-btn:disabled { cursor: default; }
+
+  .feedback-box {
+    background: #0d1f38;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 13px;
+    color: #c9d8eb;
+    line-height: 1.6;
+    min-height: 52px;
+    margin-bottom: 20px;
+  }
+  .feedback-box.show-correct { border-color: #22c55e; }
+  .feedback-box.show-wrong   { border-color: #ef4444; }
+  .feedback-box strong { color: #7eb8f7; }
+
+  .btn-next {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 32px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    float: right;
+    transition: background 0.2s;
+  }
+  .btn-next:hover { background: #1d4ed8; }
+  .btn-next:disabled { background: #1e3a5f; color: #445; cursor: default; }
+
+  /* ── RESULT SCREEN ── */
+  #result {
+    text-align: center;
+    background: #111e35;
+    border: 1px solid #1e3a5f;
+    border-radius: 16px;
+    padding: 48px 32px;
+  }
+  .grade-circle {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: #0d1f38;
+    border: 4px solid #3b82f6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    font-weight: 700;
+    color: #3b82f6;
+    margin: 0 auto 20px;
+  }
+  .grade-circle.A { border-color: #22c55e; color: #22c55e; }
+  .grade-circle.B { border-color: #3b82f6; color: #3b82f6; }
+  .grade-circle.C { border-color: #f59e0b; color: #f59e0b; }
+  .grade-circle.F { border-color: #ef4444; color: #ef4444; }
+  #result h2 { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+  #result .motivation { color: #8899aa; font-size: 14px; margin-bottom: 32px; line-height: 1.6; }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-card {
+    background: #0d1f38;
+    border: 1px solid #1e3a5f;
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .stat-card .num { font-size: 26px; font-weight: 700; color: #3b82f6; }
+  .stat-card .lbl { font-size: 12px; color: #8899aa; margin-top: 4px; }
+  .level-breakdown { text-align: left; margin-bottom: 28px; }
+  .level-breakdown h3 { font-size: 13px; color: #8899aa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .lb-row .lb-label { flex: 1; color: #c9d8eb; }
+  .lb-bar { flex: 2; background: #1e3a5f; border-radius: 4px; height: 8px; overflow: hidden; }
+  .lb-fill { height: 100%; border-radius: 4px; background: #3b82f6; }
+  .lb-score { width: 44px; text-align: right; color: #7eb8f7; font-weight: 600; }
+  .btn-restart {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 48px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-restart:hover { background: #1d4ed8; }
+
+  /* ── REGISTRATION SCREEN ── */
+  #register {
+    text-align: center;
+    background: #111e35;
+    border: 1px solid #1e3a5f;
+    border-radius: 16px;
+    padding: 48px 32px;
+  }
+  #register h2 { font-size: 20px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+  #register p  { font-size: 13px; color: #8899aa; margin-bottom: 28px; line-height: 1.6; }
+  .form-group { text-align: left; margin-bottom: 20px; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #7eb8f7;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .form-group input {
+    width: 100%;
+    background: #0d1f38;
+    border: 1.5px solid #1e3a5f;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 15px;
+    color: #e8edf5;
+    outline: none;
+    transition: border-color 0.2s;
+    font-family: inherit;
+  }
+  .form-group input:focus { border-color: #3b82f6; }
+  .form-group input::placeholder { color: #445566; }
+  .err-msg {
+    color: #f87171;
+    font-size: 12px;
+    margin-top: 6px;
+    display: none;
+  }
+  .err-msg.show { display: block; }
+  .student-info-bar {
+    background: #0d1f38;
+    border: 1px solid #1e3a5f;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 12px;
+    color: #8899aa;
+    margin-bottom: 16px;
+    text-align: left;
+  }
+  .student-info-bar span { color: #7eb8f7; font-weight: 600; }
+
+  @media (max-width: 540px) {
+    .info-grid, .stats-grid { grid-template-columns: 1fr 1fr; }
+    .options { grid-template-columns: 1fr; }
+    #welcome h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     REGISTRATION SCREEN
+══════════════════════════════════════ -->
+<div id="register" class="screen active">
+  <div class="badge">DPB 40133 · Business Process Management</div>
+  <h2>Chapter 1: Overview of Operation Management</h2>
+  <p>Sila isi maklumat anda sebelum memulakan quiz.</p>
+  <hr class="divider">
+  <div class="form-group">
+    <label for="inputNama">Nama Penuh</label>
+    <input type="text" id="inputNama" placeholder="Contoh: Ahmad Bin Ali" autocomplete="off">
+    <div class="err-msg" id="errNama">Sila masukkan nama penuh anda.</div>
+  </div>
+  <div class="form-group">
+    <label for="inputMatrik">No. Matriks</label>
+    <input type="text" id="inputMatrik" placeholder="Contoh: DPB23001" autocomplete="off">
+    <div class="err-msg" id="errMatrik">Sila masukkan no. matriks anda.</div>
+  </div>
+  <button class="btn-start" onclick="goToWelcome()">Seterusnya →</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     WELCOME SCREEN
+══════════════════════════════════════ -->
+<div id="welcome" class="screen">
+  <div class="badge">DPB 40133 · Business Process Management</div>
+  <h1>Chapter 1: Overview of<br>Operation Management</h1>
+  <h2>Interactive Quiz Game</h2>
+  <hr class="divider">
+  <div class="info-grid">
+    <div class="info-card"><div class="num">22</div><div class="lbl">Soalan</div></div>
+    <div class="info-card"><div class="num">4</div><div class="lbl">Level</div></div>
+    <div class="info-card"><div class="num">20s</div><div class="lbl">Masa / Soalan</div></div>
+  </div>
+  <p style="font-size:13px;color:#8899aa;margin-bottom:28px;line-height:1.7;">
+    Merangkumi: Definisi OM · Operation System · Kepentingan &amp; Objektif OM<br>
+    Hubungan Fungsi Organisasi · Produktiviti &amp; Pengiraan
+  </p>
+  <button class="btn-start" onclick="startGame()">Mula Quiz ▶</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     GAME SCREEN
+══════════════════════════════════════ -->
+<div id="game" class="screen">
+  <div class="game-header">
+    <div class="level-tag" id="levelTag">Level 1</div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="progress-text" id="progressText">Soalan 1 / 22</div>
+    </div>
+    <div class="timer-box" id="timerBox">
+      <div class="t-num" id="timerNum">20</div>
+      <div class="t-lbl">saat</div>
+    </div>
+    <div class="score-box">Skor: <span id="scoreDisplay">0</span></div>
+  </div>
+  <div class="game-body">
+    <div class="question-num" id="questionNum">Soalan 1</div>
+    <div class="question-text" id="questionText"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback-box" id="feedbackBox"></div>
+    <button class="btn-next" id="btnNext" onclick="nextQuestion()" disabled>Seterusnya →</button>
+    <div style="clear:both"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     RESULT SCREEN
+══════════════════════════════════════ -->
+<div id="result" class="screen">
+  <div class="student-info-bar" id="studentInfoBar"></div>
+  <div class="grade-circle" id="gradeCircle">A</div>
+  <h2 id="resultTitle">Tahniah!</h2>
+  <p class="motivation" id="resultMsg"></p>
+  <div class="stats-grid">
+    <div class="stat-card"><div class="num" id="statScore">0</div><div class="lbl">Skor Akhir</div></div>
+    <div class="stat-card"><div class="num" id="statCorrect">0</div><div class="lbl">Betul</div></div>
+    <div class="stat-card"><div class="num" id="statPct">0%</div><div class="lbl">Peratusan</div></div>
+  </div>
+  <div class="level-breakdown">
+    <h3>Prestasi Mengikut Level</h3>
+    <div id="breakdownRows"></div>
+  </div>
+  <button class="btn-restart" onclick="restartGame()">Main Semula ↺</button>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// QUESTION BANK
+// ══════════════════════════════════════
+const LEVELS = [
+  {
+    name: "Level 1",
+    title: "Definisi OM & Operation System",
+    color: "#3b82f6",
+    questions: [
+      {
+        q: "Operations Management is defined as activities related to the creation of goods or services by converting inputs into ___.",
+        opts: ["Profits", "Outputs", "Resources", "Processes"],
+        ans: 1,
+        exp: "OM involves transforming <strong>inputs</strong> (materials, labour, equipment) into <strong>outputs</strong> (goods and services)."
+      },
+      {
+        q: "Which statement BEST describes Business Process Management (BPM)?",
+        opts: [
+          "The process of hiring and training employees",
+          "The art and science of overseeing how work is performed to ensure consistent outcomes (Dumas et al 2013)",
+          "A method to increase sales revenue",
+          "A financial planning technique"
+        ],
+        ans: 1,
+        exp: "BPM is defined by <strong>Dumas et al (2013)</strong> as the art and science of overseeing how work is performed in an organization to ensure consistent outcomes and to take advantage of improvement opportunities."
+      },
+      {
+        q: "An Operation System is defined as the part of an organization that produces the organization's:",
+        opts: ["Financial reports", "Human resources plans", "Physical goods and services", "Marketing strategies"],
+        ans: 2,
+        exp: "An <strong>Operation System</strong> creates goods and services by converting physical resources into outputs that satisfy customer wants."
+      },
+      {
+        q: "Which of the following is a characteristic of an Operation System?",
+        opts: [
+          "It operates in complete isolation from other systems",
+          "It does not require any feedback",
+          "There exists feedback about activities to control and improve performance",
+          "Production is a random, unorganized activity"
+        ],
+        ans: 2,
+        exp: "One key characteristic of an Operation System is that <strong>feedback</strong> about activities is essential to control and improve system performance."
+      },
+      {
+        q: "In the Input-Transformation-Output model of a Bakery, which of the following is an INPUT?",
+        opts: [
+          "Cakes and buns",
+          "Customer satisfaction",
+          "Bakers, ovens, mixers, and baking ingredients",
+          "Baking and mixing process"
+        ],
+        ans: 2,
+        exp: "For a Bakery: <strong>Inputs</strong> = bakers, ovens, mixers, baking ingredients. Transformation = baking/mixing. Outputs = cakes, buns, bakery products."
+      },
+      {
+        q: "What does the FEEDBACK element represent in an Operation System? (e.g. Bakery, Hospital, Restaurant)",
+        opts: [
+          "Raw materials used",
+          "Transformation process steps",
+          "Satisfaction, Complaints, and Loyalty",
+          "Goods and services produced"
+        ],
+        ans: 2,
+        exp: "In all examples (Bakery, Hospital, Restaurant), <strong>Feedback</strong> = Satisfaction, Complaints, and Loyalty from customers."
+      },
+      {
+        q: "In a Hospital's operation system, what is the OUTPUT?",
+        opts: [
+          "Doctors and medical equipment",
+          "Consulting, X-raying, and blood testing",
+          "Cured patients",
+          "Patient satisfaction complaints"
+        ],
+        ans: 2,
+        exp: "For a Hospital: <strong>Inputs</strong> = patients, doctors, equipment. <strong>Transformation</strong> = consulting, X-raying, blood testing. <strong>Output</strong> = cured patients."
+      }
+    ]
+  },
+  {
+    name: "Level 2",
+    title: "Kepentingan & Objektif OM",
+    color: "#8b5cf6",
+    questions: [
+      {
+        q: "Operations Management is important because it improves overall ___.",
+        opts: ["Marketing strategies", "Productivity", "Financial auditing", "Legal compliance"],
+        ans: 1,
+        exp: "OM is important because it helps <strong>improve overall productivity</strong> — the ratio of input to output that measures efficiency of managers and employees."
+      },
+      {
+        q: "Which of the following is an OBJECTIVE of Operations Management?",
+        opts: [
+          "Increasing advertising spend",
+          "Achieving customers' satisfaction",
+          "Reducing the number of employees",
+          "Outsourcing all production"
+        ],
+        ans: 1,
+        exp: "One key objective of OM is <strong>achieving customers' satisfaction</strong> by providing what they want in terms of cost and timing."
+      },
+      {
+        q: "The objective of 'Using Resources Efficiently' in OM refers to obtaining maximum effect from resources such as:",
+        opts: [
+          "Profit margins and dividends",
+          "Workforce, time, space, machines, and materials",
+          "Marketing campaigns and promotions",
+          "Shareholder value"
+        ],
+        ans: 1,
+        exp: "<strong>Efficient use of resources</strong> in OM considers workforce needed, available time used, space utilization, machines, and materials."
+      },
+      {
+        q: "Which OM objective enables an organization to respond rapidly to changes in product or process design in the future?",
+        opts: [
+          "Smoothing production processes",
+          "Achieving customer satisfaction",
+          "Adapting for future survival",
+          "Meeting expected delivery dates"
+        ],
+        ans: 2,
+        exp: "<strong>Adapting for future survival</strong> means OM enables a flexible production system so the organization can respond rapidly to future changes."
+      },
+      {
+        q: "Operations Management allows us to understand what operations managers do. An operations manager is PRIMARILY responsible for:",
+        opts: [
+          "The finance and accounting department",
+          "The operations department",
+          "The marketing and sales team",
+          "Human resource management only"
+        ],
+        ans: 1,
+        exp: "An <strong>operations manager</strong> is the person responsible for the <strong>operations department</strong> — overseeing the creation of goods and services."
+      }
+    ]
+  },
+  {
+    name: "Level 3",
+    title: "Hubungan OM dengan Fungsi Lain",
+    color: "#06b6d4",
+    questions: [
+      {
+        q: "Which organizational function provides SALES FORECASTS and CUSTOMER ORDERS to the Operations department?",
+        opts: ["Finance/Accounting", "Human Resources", "Marketing", "Suppliers"],
+        ans: 2,
+        exp: "<strong>Marketing</strong> provides Operations with sales forecasts, customer orders, customer feedback, and promotions information."
+      },
+      {
+        q: "What does the FINANCE/ACCOUNTING function provide to the Operations department?",
+        opts: [
+          "Sales forecasts and customer feedback",
+          "Budgets, cost analysis, capital investments, and stockholder requirements",
+          "Personnel needs and skill sets",
+          "Material availability and delivery schedules"
+        ],
+        ans: 1,
+        exp: "<strong>Finance/Accounting</strong> provides: budgets, cost analysis, capital investments, stockholder requirements, and capital budgeting requests to Operations."
+      },
+      {
+        q: "The HUMAN RESOURCES function provides Operations with:",
+        opts: [
+          "Production and inventory data",
+          "Orders for materials and delivery schedules",
+          "Personnel needs, skill sets, performance evaluations, and job design",
+          "Product/service availability and lead time estimates"
+        ],
+        ans: 2,
+        exp: "<strong>Human Resources (HR)</strong> provides Operations with personnel needs, skill sets, performance evaluations, job design, and work measurement information."
+      },
+      {
+        q: "Which of the following is a main function of the MARKETING department in an organization?",
+        opts: [
+          "Ensuring money is available to buy machines and equipment",
+          "Recruiting, training, and managing employee relations",
+          "Selling goods and services, promoting, and assessing customers' needs and wants",
+          "Producing goods and services for customers"
+        ],
+        ans: 2,
+        exp: "<strong>Marketing</strong> main functions include: selling goods and services, promoting, and assessing customers' needs and wants, then communicating this to the operations function."
+      },
+      {
+        q: "The FINANCE function in an organization is responsible for:",
+        opts: [
+          "Producing goods and services for customers",
+          "Assessing customer needs and promoting products",
+          "Ensuring money is available for materials, salaries, and arranging short/long term financing",
+          "Recruiting and training employees"
+        ],
+        ans: 2,
+        exp: "<strong>Finance</strong> ensures money is available to buy materials, machines, pay salaries, and arranges short-term and long-term financing for the organization."
+      }
+    ]
+  },
+  {
+    name: "Level 4",
+    title: "Produktiviti & Pengiraan",
+    color: "#10b981",
+    questions: [
+      {
+        q: "Productivity is defined as the ratio of OUTPUTS divided by ___.",
+        opts: ["Profit", "Inputs", "Expenses", "Revenue"],
+        ans: 1,
+        exp: "<strong>Productivity = Outputs / Inputs</strong>. Efficiency is achieved when an operations manager increases this ratio."
+      },
+      {
+        q: "An organization can INCREASE its productivity in two ways. Which option below correctly states BOTH ways?",
+        opts: [
+          "Increase both inputs and outputs simultaneously",
+          "Reduce inputs while keeping outputs constant, OR increase outputs while keeping inputs constant",
+          "Reduce outputs and inputs at the same time",
+          "Hire more employees and buy more equipment"
+        ],
+        ans: 1,
+        exp: "Productivity can be increased by: (1) <strong>reducing inputs</strong> while keeping outputs constant, OR (2) <strong>increasing outputs</strong> while keeping inputs constant."
+      },
+      {
+        q: "What is the IMPORTANCE of productivity related to unemployment?",
+        opts: [
+          "High productivity reduces the need for workers, causing unemployment",
+          "High production requires more human capital, leading to LOW unemployment rates",
+          "Productivity has no effect on employment levels",
+          "Productivity only affects management, not workers"
+        ],
+        ans: 1,
+        exp: "High production requires more <strong>human capital</strong> (labour). More workers are needed, which means more people have jobs — leading to <strong>low unemployment rates</strong>."
+      },
+      {
+        q: "PUMA Malaysia produced 60,000 units of shoes utilizing 1,500 labor hours. What is the LABOR PRODUCTIVITY (Single-factor)?",
+        opts: [
+          "30 units per labor hour",
+          "40 units per labor hour",
+          "45 units per labor hour",
+          "50 units per labor hour"
+        ],
+        ans: 1,
+        exp: "Single-factor Productivity = Output / Input = <strong>60,000 / 1,500 = 40 units per labor hour</strong>."
+      },
+      {
+        q: "PUMA Malaysia makes 60,000 units of shoes. Costs: Labour RM6,000 · Materials RM3,000 · Overhead RM3,000. What is the MULTI-FACTOR PRODUCTIVITY?",
+        opts: [
+          "5 units per Ringgit Malaysia",
+          "10 units per Ringgit Malaysia",
+          "20 units per Ringgit Malaysia",
+          "4 units per Ringgit Malaysia"
+        ],
+        ans: 0,
+        exp: "Multi-factor Productivity = Output / (Labour + Materials + Overhead) = <strong>60,000 / (6,000 + 3,000 + 3,000) = 60,000 / 12,000 = 5 units per RM</strong>."
+      },
+      {
+        q: "Company ABC produces 8 units/day with 4 staff × 8 hours (RM640/day payroll) and RM400 overhead. What is the LABOR PRODUCTIVITY with the OLD system?",
+        opts: [
+          "0.4375 units per labor hour",
+          "0.0077 units per RM",
+          "0.25 units per labor hour",
+          "1.0 units per labor hour"
+        ],
+        ans: 2,
+        exp: "Labor Productivity (old) = Output / Labor hours = <strong>8 / (4 × 8) = 8 / 32 = 0.25 units per labor hour</strong>."
+      },
+      {
+        q: "Company ABC installs a new system producing 14 units/day. Payroll stays at RM640/day but overhead increases to RM800/day. What is the MULTIFACTOR PRODUCTIVITY with the NEW system?",
+        opts: [
+          "0.0077 units per RM",
+          "0.0097 units per RM",
+          "0.0100 units per RM",
+          "0.0050 units per RM"
+        ],
+        ans: 1,
+        exp: "MFP (new) = Output / (Payroll + Overhead) = <strong>14 / (640 + 800) = 14 / 1,440 ≈ 0.0097 units per RM</strong>."
+      }
+    ]
+  }
+];
+
+// ══════════════════════════════════════
+// GAME STATE
+// ══════════════════════════════════════
+let allQuestions = [];
+let currentIndex  = 0;
+let score         = 0;
+let answered      = false;
+let timer         = null;
+let timeLeft      = 20;
+let levelScores   = [];
+let studentName   = "";
+let studentMatrik = "";
+
+function buildQuestionList() {
+  allQuestions = [];
+  LEVELS.forEach((lv, li) => {
+    lv.questions.forEach(q => {
+      allQuestions.push({ ...q, levelIndex: li });
+    });
+  });
+}
+
+function goToWelcome() {
+  const nama   = document.getElementById("inputNama").value.trim();
+  const matrik = document.getElementById("inputMatrik").value.trim();
+  let valid = true;
+
+  const errNama   = document.getElementById("errNama");
+  const errMatrik = document.getElementById("errMatrik");
+  errNama.classList.remove("show");
+  errMatrik.classList.remove("show");
+
+  if (!nama)   { errNama.classList.add("show");   valid = false; }
+  if (!matrik) { errMatrik.classList.add("show"); valid = false; }
+  if (!valid) return;
+
+  studentName   = nama;
+  studentMatrik = matrik;
+  show("welcome");
+}
+
+function startGame() {
+  buildQuestionList();
+  currentIndex = 0;
+  score        = 0;
+  levelScores  = LEVELS.map(lv => ({ correct: 0, total: lv.questions.length }));
+  show("game");
+  loadQuestion();
+}
+
+function loadQuestion() {
+  answered = false;
+  timeLeft = 20;
+
+  const item = allQuestions[currentIndex];
+  const total = allQuestions.length;
+  const lv = LEVELS[item.levelIndex];
+
+  // Header
+  document.getElementById("levelTag").textContent = lv.name + " — " + lv.title;
+  document.getElementById("progressFill").style.width = ((currentIndex / total) * 100) + "%";
+  document.getElementById("progressText").textContent = "Soalan " + (currentIndex + 1) + " / " + total;
+  document.getElementById("scoreDisplay").textContent = score;
+  document.getElementById("questionNum").textContent = "Soalan " + (currentIndex + 1);
+  document.getElementById("questionText").textContent = item.q;
+
+  // Timer
+  document.getElementById("timerBox").classList.remove("urgent");
+  updateTimer();
+  clearInterval(timer);
+  timer = setInterval(tick, 1000);
+
+  // Options
+  const container = document.getElementById("optionsContainer");
+  container.innerHTML = "";
+  item.opts.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "opt-btn";
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i);
+    container.appendChild(btn);
+  });
+
+  // Feedback
+  const fb = document.getElementById("feedbackBox");
+  fb.textContent = "Pilih jawapan anda…";
+  fb.className = "feedback-box";
+
+  // Next btn
+  const nb = document.getElementById("btnNext");
+  nb.disabled = true;
+  nb.textContent = currentIndex === total - 1 ? "Lihat Keputusan →" : "Seterusnya →";
+}
+
+function tick() {
+  timeLeft--;
+  updateTimer();
+  if (timeLeft <= 5) document.getElementById("timerBox").classList.add("urgent");
+  if (timeLeft <= 0) {
+    clearInterval(timer);
+    if (!answered) timeUp();
+  }
+}
+
+function updateTimer() {
+  document.getElementById("timerNum").textContent = timeLeft;
+}
+
+function timeUp() {
+  answered = true;
+  const item = allQuestions[currentIndex];
+  const btns = document.getElementById("optionsContainer").querySelectorAll(".opt-btn");
+  btns.forEach(b => b.disabled = true);
+  btns[item.ans].classList.add("correct");
+  const fb = document.getElementById("feedbackBox");
+  fb.innerHTML = "⏱ Masa tamat! Jawapan betul: <strong>" + item.opts[item.ans] + "</strong><br>" + item.exp;
+  fb.className = "feedback-box show-wrong";
+  document.getElementById("btnNext").disabled = false;
+}
+
+function selectAnswer(chosen) {
+  if (answered) return;
+  answered = true;
+  clearInterval(timer);
+
+  const item = allQuestions[currentIndex];
+  const btns = document.getElementById("optionsContainer").querySelectorAll(".opt-btn");
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById("feedbackBox");
+  if (chosen === item.ans) {
+    score++;
+    levelScores[item.levelIndex].correct++;
+    btns[chosen].classList.add("correct");
+    fb.innerHTML = "✅ <strong>Betul!</strong> " + item.exp;
+    fb.className = "feedback-box show-correct";
+    document.getElementById("scoreDisplay").textContent = score;
+  } else {
+    btns[chosen].classList.add("wrong");
+    btns[item.ans].classList.add("correct");
+    fb.innerHTML = "❌ <strong>Salah.</strong> Jawapan betul: <strong>" + item.opts[item.ans] + "</strong><br>" + item.exp;
+    fb.className = "feedback-box show-wrong";
+  }
+  document.getElementById("btnNext").disabled = false;
+}
+
+function nextQuestion() {
+  currentIndex++;
+  if (currentIndex >= allQuestions.length) {
+    showResult();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResult() {
+  clearInterval(timer);
+  const total   = allQuestions.length;
+  const pct     = Math.round((score / total) * 100);
+  let grade, title, msg;
+
+  if (pct >= 80)      { grade = "A"; title = "Cemerlang!";   msg = "Prestasi anda sangat baik! Anda memahami Chapter 1 dengan mendalam. Teruskan semangat ini!"; }
+  else if (pct >= 65) { grade = "B"; title = "Bagus!";       msg = "Kerja yang baik! Anda mempunyai pemahaman yang kukuh tentang Operations Management. Ulangkaji bahagian yang lemah."; }
+  else if (pct >= 50) { grade = "C"; title = "Memuaskan";    msg = "Anda lulus, tetapi ada ruang untuk penambahbaikan. Semak semula topik Produktiviti dan Hubungan Fungsi Organisasi."; }
+  else                { grade = "F"; title = "Perlu Usaha Lagi"; msg = "Jangan putus asa! Baca semula nota Chapter 1 dan cuba sekali lagi. Fokus pada definisi asas dan formula produktiviti."; }
+
+  const gc = document.getElementById("gradeCircle");
+  gc.textContent = grade;
+  gc.className = "grade-circle " + grade;
+  document.getElementById("resultTitle").textContent = title;
+  document.getElementById("resultMsg").textContent   = msg;
+  document.getElementById("statScore").textContent   = score + "/" + total;
+  document.getElementById("statCorrect").textContent = score;
+  document.getElementById("statPct").textContent     = pct + "%";
+
+  // Level breakdown
+  const rows = document.getElementById("breakdownRows");
+  rows.innerHTML = "";
+  LEVELS.forEach((lv, i) => {
+    const ls  = levelScores[i];
+    const lpct = Math.round((ls.correct / ls.total) * 100);
+    rows.innerHTML += `
+      <div class="lb-row">
+        <div class="lb-label">${lv.name}</div>
+        <div class="lb-bar"><div class="lb-fill" style="width:${lpct}%;background:${lv.color}"></div></div>
+        <div class="lb-score">${ls.correct}/${ls.total}</div>
+      </div>`;
+  });
+
+  document.getElementById("studentInfoBar").innerHTML =
+    "Pelajar: <span>" + studentName + "</span> &nbsp;|&nbsp; No. Matriks: <span>" + studentMatrik + "</span>";
+
+  show("result");
+}
+
+function restartGame() {
+  // Clear registration fields for fresh entry
+  document.getElementById("inputNama").value   = "";
+  document.getElementById("inputMatrik").value = "";
+  studentName   = "";
+  studentMatrik = "";
+  show("register");
+}
+
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+</script>
+</body>
+</html>
